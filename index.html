@@ -4,6 +4,77 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>ChronosⅣ</title>
+<script>
+/* ===== DEBUG ERROR BANNER (Phase 6 Step 1) =====
+   エラー発生時に画面上部へ赤帯で内容を表示する。
+   他のJSより先に読み込むこと(読み込みエラーも捕捉するため)。 */
+(function () {
+  var MAX_SHOWN = 3; // 同時表示は最大3件
+  var count = 0;
+
+  function getBox() {
+    var box = document.getElementById('debug-error-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'debug-error-box';
+      box.style.cssText =
+        'position:fixed;top:0;left:0;right:0;z-index:99999;' +
+        'font-family:monospace;font-size:10px;line-height:1.5;' +
+        'pointer-events:none;';
+      (document.body || document.documentElement).appendChild(box);
+    }
+    return box;
+  }
+
+  function showError(msg) {
+    try {
+      count++;
+      var box = getBox();
+      if (box.children.length >= MAX_SHOWN) {
+        // 古いのを消して新しいのを出す
+        box.removeChild(box.firstChild);
+      }
+      var bar = document.createElement('div');
+      bar.style.cssText =
+        'background:#c0392b;color:#fff;padding:6px 28px 6px 8px;' +
+        'border-bottom:1px solid #7b241c;word-break:break-all;' +
+        'pointer-events:auto;position:relative;';
+      bar.textContent = '⚠ [' + count + '] ' + msg;
+      var close = document.createElement('span');
+      close.textContent = '✕';
+      close.style.cssText =
+        'position:absolute;top:4px;right:8px;padding:2px 6px;' +
+        'cursor:pointer;font-weight:bold;';
+      close.onclick = function () { bar.remove(); };
+      bar.appendChild(close);
+      box.appendChild(bar);
+    } catch (e) { /* バナー自体の失敗は無視 */ }
+  }
+
+  window.addEventListener('error', function (ev) {
+    if (ev.message) {
+      var loc = '';
+      if (ev.filename) {
+        var f = ev.filename.split('/').pop();
+        loc = ' @' + f + ':' + (ev.lineno || '?');
+      }
+      showError(ev.message + loc);
+    } else if (ev.target && (ev.target.src || ev.target.href)) {
+      // スクリプトや画像の読み込み失敗
+      var url = (ev.target.src || ev.target.href).split('/').pop();
+      showError('読み込み失敗: ' + url);
+    }
+  }, true);
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev.reason;
+    showError('Promise: ' + (r && r.message ? r.message : String(r)));
+  });
+
+  // 動作確認用: コンソールから debugTestError() で赤帯テスト可能
+  window.debugTestError = function () { showError('テスト表示(正常動作)'); };
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
