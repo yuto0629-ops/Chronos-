@@ -2463,7 +2463,7 @@ function executeSkill(attacker, tx, ty, targetUnit, targetCrate) {
   const skill = battle.selectedSkill;
   if (!skill) return;
 
-  attacker.st -= getEffectiveSkillCost(attacker, skill);
+  attacker.st = Math.max(0, attacker.st - getEffectiveSkillCost(attacker, skill));
   attacker.hasAttacked = true;
   battle.attackMode = false;
   battle.aoeAimAt = null;  // ★範囲攻撃プレビューもクリア
@@ -5267,7 +5267,7 @@ function moveUnit(unit, x, y, isDash) {
   unit.y = y;
 
   if (isDash) {
-    unit.st -= 35;
+    unit.st = Math.max(0, unit.st - 35);
     unit.hasDashed = true;
     unit.hasMoved = true;
     addLog(`${unit.name} がダッシュ移動 (-35 ST)`);
@@ -5332,7 +5332,9 @@ function enemyAction(unit) {
 
   setTimeout(() => {
     const newDist = manhattan(unit, target);
-    const newUsable = attackSkills.filter(s => newDist <= s.range && (s.range === 1 || hasLineOfSight(unit, target)));
+    // ダッシュでSTを消費するため、移動後の残量で再判定する。
+    const newUsable = attackSkills.filter(s => unit.st >= getEffectiveSkillCost(unit, s)
+      && newDist <= s.range && (s.range === 1 || hasLineOfSight(unit, target)));
     if (!target.dead && newUsable.length > 0) {
       const choice = chooseSkill(unit, target, newUsable, aiType);
       executeSkillEnemy(unit, target, choice);
@@ -5490,7 +5492,7 @@ function pickMoveOption(unit, target, options, aiType, attackSkills) {
 }
 
 function executeSkillEnemy(attacker, target, skill) {
-  attacker.st -= getEffectiveSkillCost(attacker, skill);
+  attacker.st = Math.max(0, attacker.st - getEffectiveSkillCost(attacker, skill));
   attacker.hasAttacked = true;
 
   // ★FIX: 敵の範囲攻撃(Whirlwind等)も8マス全展開
